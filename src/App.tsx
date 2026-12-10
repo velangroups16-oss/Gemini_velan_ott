@@ -22,9 +22,9 @@ const defaultMedia:Media[]=[
 export default function App() {
  const [slots,setSlots]=useState<Slot[]>(defaults),[media,setMedia]=useState<Media[]>(defaultMedia);
  const [admin,setAdmin]=useState<{id:string;email?:string;isAdmin:boolean}|null>(null);
- const [path,setPath]=useState(window.location.pathname),[email,setEmail]=useState(""),[password,setPassword]=useState("");
+ const [path,setPath]=useState(window.location.pathname+window.location.search),[email,setEmail]=useState(""),[password,setPassword]=useState("");
  const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
- useEffect(()=>{const pop=()=>setPath(window.location.pathname);window.addEventListener("popstate",pop);return()=>window.removeEventListener("popstate",pop)},[]);
+ useEffect(()=>{const pop=()=>setPath(window.location.pathname+window.location.search);window.addEventListener("popstate",pop);return()=>window.removeEventListener("popstate",pop)},[]);
  useEffect(()=>{
   if(!supabase)return;const client=supabase;let active=true;
   const load=async()=>{
@@ -99,7 +99,7 @@ export default function App() {
    </>:<form onSubmit={signIn} className="login-form"><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy||!supabaseConfigured}>{busy?"Signing in…":"Admin sign in"}</button></form>}
    {notice&&<p className="notice" role="status">{notice}</p>}
   </section></main>;
- if(path==="/page.html"){
+ if(path.startsWith("/page.html")){
   const slotNumber=Number(new URLSearchParams(window.location.search).get("slot")||"1");
   const selected=slots.find(s=>s.slot_number===slotNumber)||defaults[0];
   return <div className="site detail-page"><header className="site-header"><a className="brand" href="/" onClick={e=>{e.preventDefault();go("/")}}>VELAN TV <span>OTT</span></a><button onClick={()=>go("/")}>← முகப்புக்குச் செல்ல</button></header><main><section className="detail-content"><p className="eyebrow">VELAN TV • PROGRAMME</p><h1>{selected.title}</h1><p>இந்தப் பிரிவுக்கான நிகழ்ச்சிகள் விரைவில் சேர்க்கப்படும்.</p></section></main></div>;
