@@ -52,6 +52,20 @@ export default function App() {
   setBusy(false);
  }
  async function signOut(){if(supabase)await supabase.auth.signOut();setAdmin(null);setNotice("")}
+ async function uploadAsset(folder:string,file:File):Promise<string|null>{
+  if(!supabase||!admin?.isAdmin){setNotice("Admin login தேவை.");return null;}
+  const allowed=["image/jpeg","image/png","image/webp","image/avif","video/mp4","video/webm"];
+  if(!allowed.includes(file.type)){setNotice("இந்த file format ஆதரிக்கப்படவில்லை.");return null;}
+  setBusy(true);setNotice("");
+  const ext=file.name.split(".").pop()?.toLowerCase()||"bin";
+  const path=folder+"/"+crypto.randomUUID()+"."+ext;
+  const {error}=await supabase.storage.from("ott-media").upload(path,file,{upsert:false,contentType:file.type});
+  if(error){setNotice("Upload failed: "+error.message);setBusy(false);return null;}
+  const {data}=supabase.storage.from("ott-media").getPublicUrl(path);
+  setNotice("File upload முடிந்தது.");
+  setBusy(false);
+  return data.publicUrl;
+ }
  async function saveSlots(){
   if(!supabase||!admin?.isAdmin)return;setBusy(true);setNotice("");
   const rows=slots.map(s=>({...s,updated_by:admin.id,updated_at:new Date().toISOString()}));
@@ -73,7 +87,7 @@ export default function App() {
    {!supabaseConfigured&&<p className="notice">Supabase இணைப்பு அமைக்கப்படவில்லை. Environment variables சேர்க்கவும்.</p>}
    {admin?.isAdmin?<><div className="admin-user"><span>Signed in as {admin.email}</span><button onClick={signOut}>Sign out</button></div>
     <h2>Homepage media</h2><p className="muted">Hero மற்றும் Banner இரண்டும் 16:9 விகிதத்தில் இருக்க வேண்டும். Video என்றால் video player, image என்றால் image ஆகவே காட்டப்படும்.</p>
-    {(["hero","banner"] as const).map(place=>{const m=media.find(x=>x.placement===place)||defaultMedia.find(x=>x.placement===place)!;return <div className="editor-panel" key={place}><h3>{place==="hero"?"Section 1 — Hero Media":"Section 2 — Banner"}</h3><label>Media type<select value={m.media_type} onChange={e=>editMedia(place,{media_type:e.target.value as "image"|"video"})}><option value="image">Image</option><option value="video">Video</option></select></label><label>Media URL<input value={m.url||""} onChange={e=>editMedia(place,{url:e.target.value||null})} placeholder="https://…"/></label><label className="check-row"><input type="checkbox" checked={m.is_published} onChange={e=>editMedia(place,{is_published:e.target.checked})}/> Published</label></div>})}
+    {(["hero","banner"] as const).map(place=>{const m=media.find(x=>x.placement===place)||defaultMedia.find(x=>x.placement===place)!;return <div className="editor-panel" key={place}><h3>{place==="hero"?"Section 1 — Hero Media":"Section 2 — Banner"}</h3><label>Media type<select value={m.media_type} onChange={e=>editMedia(place,{media_type:e.target.value as "image"|"video"})}><option value="image">Image</option><option value="video">Video</option></select></label><label>Media URL<input value={m.url||""} onChange={e=>editMedia(place,{url:e.target.value||null})} placeholder="https://…"/></label><label>Upload file<input type="file" accept={m.media_type==="video"?"video/mp4,video/webm":"image/jpeg,image/png,image/webp,image/avif"} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadAsset("home/"+place,file).then(url=>url&&editMedia(place,{url}));}}/></label><label className="check-row"><input type="checkbox" checked={m.is_published} onChange={e=>editMedia(place,{is_published:e.target.checked})}/> Published</label></div>})}
     <button disabled={busy} onClick={()=>void saveMedia()}>{busy?"Saving…":"Save media settings"}</button>
     <h2 className="admin-section-title">Six homepage cards</h2><p className="muted">ஆறு Card-கள் நிரந்தரமாக இருக்கும். Title, image, destination மற்றும் publish நிலையை மாற்றலாம்.</p>
     {slots.slice().sort((a,b)=>a.slot_number-b.slot_number).map(s=><div className="editor-panel" key={s.slot_number}><h3>Card {s.slot_number}</h3><label>Title<input value={s.title} onChange={e=>editSlot(s.slot_number,{title:e.target.value})}/></label><label>Image URL<input value={s.image_url||""} onChange={e=>editSlot(s.slot_number,{image_url:e.target.value||null})} placeholder="https://…"/></label><label>Destination URL<input value={s.destination_url||""} onChange={e=>editSlot(s.slot_number,{destination_url:e.target.value||null})}/></label><label className="check-row"><input type="checkbox" checked={s.is_published} onChange={e=>editSlot(s.slot_number,{is_published:e.target.checked})}/> Published</label></div>)}
