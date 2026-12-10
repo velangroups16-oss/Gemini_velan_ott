@@ -1,3 +1,5 @@
+import Chatbot from "./components/Chatbot";
+import DynamicForm from "./components/DynamicForm";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { getAdminUser, supabase, supabaseConfigured } from "./lib/supabase";
@@ -81,6 +83,8 @@ export default function App() {
   setBusy(false);
  }
  const hero=media.find(m=>m.placement==="hero"),banner=media.find(m=>m.placement==="banner");
+ if(path.startsWith("/chatbot"))return <Chatbot />;
+ if(path.startsWith("/apply"))return <DynamicForm />;
  if(path.startsWith("/admin"))return <main className="admin-shell">
   <div className="admin-top"><a className="brand" href="/" onClick={e=>{e.preventDefault();go("/")}}>VELAN TV <span>OTT</span></a><a href="/" onClick={e=>{e.preventDefault();go("/")}}>Website preview ↗</a></div>
   <section className="admin-card admin-wide"><p className="eyebrow">CONTENT MANAGEMENT SYSTEM</p><h1>Admin Console</h1>
@@ -107,6 +111,6 @@ export default function App() {
    <section className="banner-media" aria-label="Promotional banner">{banner?.is_published&&banner.url?<img src={banner.url} alt="VELAN TV banner"/>:<div className="banner-placeholder"><span>வேலன் டிவி</span><strong>உங்கள் விருப்பமான நிகழ்ச்சிகள் ஒரே இடத்தில்</strong><small>VELAN TV • ORIGINALS</small></div>}</section>
    <section id="programmes" className="programmes"><div className="section-heading"><p className="eyebrow">WATCH • DISCOVER • ENJOY</p><h1>நிகழ்ச்சிகள்</h1></div><div className="programme-grid">{defaults.map(f=>{const item=slots.find(s=>s.slot_number===f.slot_number)||f;if(!item.is_published)return null;const target=item.destination_url||("/page.html?slot="+item.slot_number);return <a className="programme-card" key={item.slot_number} href={target} onClick={e=>{e.preventDefault();go(target)}}><div className="card-art">{item.image_url?<img src={item.image_url} alt=""/>:<><span className="card-index">0{item.slot_number}</span><span className="card-symbol">✦</span></>}</div><div className="card-caption"><span>{item.title}</span><span>↗</span></div></a>})}</div></section>
    <section id="about" className="about"><p className="eyebrow">OUR STORY</p><h2>வேலன் டிவி</h2><p>தமிழ் மக்களுக்கான நிகழ்ச்சிகள், ஆன்மிகப் பதிவுகள் மற்றும் தனித்துவமான படைப்புகளை ஒரே தளத்தில் வழங்கும் உங்கள் VELAN TV.</p></section>
-  </main><footer><span>© {new Date().getFullYear()} VELAN TV</span><span>GEMINI OTT PLATFORM</span></footer>
+  </main><footer><span>© {new Date().getFullYear()} VELAN TV</span><span className="footer-links"><a href="/apply?form=general" onClick={e=>{e.preventDefault();go("/apply?form=general")}}>விண்ணப்பம்</a><a href="/chatbot" onClick={e=>{e.preventDefault();go("/chatbot")}}>உதவி</a><span>GEMINI OTT PLATFORM</span></span></footer>
  </div>;
 }
