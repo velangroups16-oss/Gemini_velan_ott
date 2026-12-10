@@ -4,15 +4,15 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { getAdminUser, supabase, supabaseConfigured } from "./lib/supabase";
 
-type Slot = { slot_number:number; title:string; image_url:string|null; destination_url:string|null; is_published:boolean };
+type Slot = { slot_number:number; title:string; image_url:string|null; destination_url:string|null; is_published:boolean; sort_order:number };
 type Media = { placement:"hero"|"banner"; media_type:"image"|"video"; url:string|null; is_published:boolean };
 const defaults:Slot[] = [
- {slot_number:1,title:"நிகழ்ச்சிகள்",image_url:null,destination_url:"/page.html?slot=1",is_published:true},
- {slot_number:2,title:"பக்தி",image_url:null,destination_url:"/page.html?slot=2",is_published:true},
- {slot_number:3,title:"ஆன்மிகம்",image_url:null,destination_url:"/page.html?slot=3",is_published:true},
- {slot_number:4,title:"நேர்காணல்கள்",image_url:null,destination_url:"/page.html?slot=4",is_published:true},
- {slot_number:5,title:"சிறப்பு பதிவுகள்",image_url:null,destination_url:"/page.html?slot=5",is_published:true},
- {slot_number:6,title:"புதிய வெளியீடுகள்",image_url:null,destination_url:"/page.html?slot=6",is_published:true}
+ {slot_number:1,title:"நிகழ்ச்சிகள்",image_url:null,destination_url:"/page.html?slot=1",is_published:true,sort_order:1},
+ {slot_number:2,title:"பக்தி",image_url:null,destination_url:"/page.html?slot=2",is_published:true,sort_order:2},
+ {slot_number:3,title:"ஆன்மிகம்",image_url:null,destination_url:"/page.html?slot=3",is_published:true,sort_order:3},
+ {slot_number:4,title:"நேர்காணல்கள்",image_url:null,destination_url:"/page.html?slot=4",is_published:true,sort_order:4},
+ {slot_number:5,title:"சிறப்பு பதிவுகள்",image_url:null,destination_url:"/page.html?slot=5",is_published:true,sort_order:5},
+ {slot_number:6,title:"புதிய வெளியீடுகள்",image_url:null,destination_url:"/page.html?slot=6",is_published:true,sort_order:6}
 ];
 const defaultMedia:Media[]=[
  {placement:"hero",media_type:"image",url:null,is_published:false},
@@ -29,7 +29,7 @@ export default function App() {
   if(!supabase)return;const client=supabase;let active=true;
   const load=async()=>{
    const [s,m,u]=await Promise.all([
-    client.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published").order("slot_number"),
+    client.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published,sort_order").order("sort_order"),
     client.from("ott_home_media").select("placement,media_type,url,is_published"),
     getAdminUser()
    ]);
@@ -45,6 +45,7 @@ export default function App() {
  const go=(to:string)=>{window.history.pushState({},"",to);setPath(window.location.pathname);window.scrollTo(0,0)};
  const editSlot=(n:number,patch:Partial<Slot>)=>setSlots(old=>old.map(s=>s.slot_number===n?{...s,...patch}:s));
  const editMedia=(placement:"hero"|"banner",patch:Partial<Media>)=>setMedia(old=>old.map(m=>m.placement===placement?{...m,...patch}:m));
+ const moveSlot=(slotNumber:number,direction:-1|1)=>{const ordered=slots.slice().sort((a,b)=>a.sort_order-b.sort_order);const i=ordered.findIndex(s=>s.slot_number===slotNumber);const j=i+direction;if(i<0||j<0||j>=ordered.length)return;const first=ordered[i],second=ordered[j];setSlots(old=>old.map(s=>s.slot_number===first.slot_number?{...s,sort_order:second.sort_order}:s.slot_number===second.slot_number?{...s,sort_order:first.sort_order}:s));};
  async function signIn(e:FormEvent){
   e.preventDefault();if(!supabase)return;setBusy(true);setNotice("");
   const {data,error}=await supabase.auth.signInWithPassword({email,password});
@@ -94,7 +95,7 @@ export default function App() {
     {(["hero","banner"] as const).map(place=>{const m=media.find(x=>x.placement===place)||defaultMedia.find(x=>x.placement===place)!;return <div className="editor-panel" key={place}><h3>{place==="hero"?"Section 1 — Hero Media":"Section 2 — Banner"}</h3><label>Media type<select value={m.media_type} onChange={e=>editMedia(place,{media_type:e.target.value as "image"|"video"})}><option value="image">Image</option><option value="video">Video</option></select></label><label>Media URL<input value={m.url||""} onChange={e=>editMedia(place,{url:e.target.value||null})} placeholder="https://…"/></label><label>Upload file<input type="file" accept={m.media_type==="video"?"video/mp4,video/webm":"image/jpeg,image/png,image/webp,image/avif"} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadAsset("home/"+place,file).then(url=>url&&editMedia(place,{url}));}}/></label><label className="check-row"><input type="checkbox" checked={m.is_published} onChange={e=>editMedia(place,{is_published:e.target.checked})}/> Published</label></div>})}
     <button disabled={busy} onClick={()=>void saveMedia()}>{busy?"Saving…":"Save media settings"}</button>
     <h2 className="admin-section-title">Six homepage cards</h2><p className="muted">ஆறு Card-கள் நிரந்தரமாக இருக்கும். Title, image, destination மற்றும் publish நிலையை மாற்றலாம்.</p>
-    {slots.slice().sort((a,b)=>a.slot_number-b.slot_number).map(s=><div className="editor-panel" key={s.slot_number}><h3>Card {s.slot_number}</h3><label>Title<input value={s.title} onChange={e=>editSlot(s.slot_number,{title:e.target.value})}/></label><label>Image URL<input value={s.image_url||""} onChange={e=>editSlot(s.slot_number,{image_url:e.target.value||null})} placeholder="https://…"/></label><label>Upload image<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)void uploadAsset("cards/card-"+s.slot_number,file).then(url=>url&&editSlot(s.slot_number,{image_url:url}));}}/></label><label>Destination URL<input value={s.destination_url||""} onChange={e=>editSlot(s.slot_number,{destination_url:e.target.value||null})}/></label><label className="check-row"><input type="checkbox" checked={s.is_published} onChange={e=>editSlot(s.slot_number,{is_published:e.target.checked})}/> Published</label></div>)}
+    {slots.slice().sort((a,b)=>a.sort_order-b.sort_order).map(s=><div className="editor-panel" key={s.slot_number}><div className="editor-title-row"><h3>Card {s.slot_number}</h3><div><button type="button" className="move-button" onClick={()=>moveSlot(s.slot_number,-1)}>↑</button><button type="button" className="move-button" onClick={()=>moveSlot(s.slot_number,1)}>↓</button></div></div><label>Title<input value={s.title} onChange={e=>editSlot(s.slot_number,{title:e.target.value})}/></label><label>Image URL<input value={s.image_url||""} onChange={e=>editSlot(s.slot_number,{image_url:e.target.value||null})} placeholder="https://…"/></label><label>Upload image<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0];if(file)void uploadAsset("cards/card-"+s.slot_number,file).then(url=>url&&editSlot(s.slot_number,{image_url:url}));}}/></label><label>Destination URL<input value={s.destination_url||""} onChange={e=>editSlot(s.slot_number,{destination_url:e.target.value||null})}/></label><label className="check-row"><input type="checkbox" checked={s.is_published} onChange={e=>editSlot(s.slot_number,{is_published:e.target.checked})}/> Published</label></div>)}
     <button disabled={busy} onClick={()=>void saveSlots()}>{busy?"Saving…":"Save all six cards"}</button>
    </>:<form onSubmit={signIn} className="login-form"><label>Email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy||!supabaseConfigured}>{busy?"Signing in…":"Admin sign in"}</button></form>}
    {notice&&<p className="notice" role="status">{notice}</p>}
@@ -109,7 +110,7 @@ export default function App() {
   <main>
    <section className="hero-media" aria-label="Featured media">{hero?.is_published&&hero.url&&hero.media_type==="video"?<video src={hero.url} controls playsInline/>:hero?.is_published&&hero.url?<img src={hero.url} alt="VELAN TV featured media"/>:<div className="media-placeholder"><span className="play-mark">▶</span><p>VELAN TV</p><small>FEATURED PROGRAMME</small></div>}</section>
    <section className="banner-media" aria-label="Promotional banner">{banner?.is_published&&banner.url?<img src={banner.url} alt="VELAN TV banner"/>:<div className="banner-placeholder"><span>வேலன் டிவி</span><strong>உங்கள் விருப்பமான நிகழ்ச்சிகள் ஒரே இடத்தில்</strong><small>VELAN TV • ORIGINALS</small></div>}</section>
-   <section id="programmes" className="programmes"><div className="section-heading"><p className="eyebrow">WATCH • DISCOVER • ENJOY</p><h1>நிகழ்ச்சிகள்</h1></div><div className="programme-grid">{defaults.map(f=>{const item=slots.find(s=>s.slot_number===f.slot_number)||f;if(!item.is_published)return null;const target=item.destination_url||("/page.html?slot="+item.slot_number);return <a className="programme-card" key={item.slot_number} href={target} onClick={e=>{e.preventDefault();go(target)}}><div className="card-art">{item.image_url?<img src={item.image_url} alt=""/>:<><span className="card-index">0{item.slot_number}</span><span className="card-symbol">✦</span></>}</div><div className="card-caption"><span>{item.title}</span><span>↗</span></div></a>})}</div></section>
+   <section id="programmes" className="programmes"><div className="section-heading"><p className="eyebrow">WATCH • DISCOVER • ENJOY</p><h1>நிகழ்ச்சிகள்</h1></div><div className="programme-grid">{slots.slice().sort((a,b)=>a.sort_order-b.sort_order).map(item=>{if(!item.is_published)return null;const target=item.destination_url||("/page.html?slot="+item.slot_number);return <a className="programme-card" key={item.slot_number} href={target} onClick={e=>{e.preventDefault();go(target)}}><div className="card-art">{item.image_url?<img src={item.image_url} alt=""/>:<><span className="card-index">0{item.slot_number}</span><span className="card-symbol">✦</span></>}</div><div className="card-caption"><span>{item.title}</span><span>↗</span></div></a>})}</div></section>
    <section id="about" className="about"><p className="eyebrow">OUR STORY</p><h2>வேலன் டிவி</h2><p>தமிழ் மக்களுக்கான நிகழ்ச்சிகள், ஆன்மிகப் பதிவுகள் மற்றும் தனித்துவமான படைப்புகளை ஒரே தளத்தில் வழங்கும் உங்கள் VELAN TV.</p></section>
   </main><footer><span>© {new Date().getFullYear()} VELAN TV</span><span className="footer-links"><a href="/apply?form=general" onClick={e=>{e.preventDefault();go("/apply?form=general")}}>விண்ணப்பம்</a><a href="/chatbot" onClick={e=>{e.preventDefault();go("/chatbot")}}>உதவி</a><span>GEMINI OTT PLATFORM</span></span></footer>
  </div>;
