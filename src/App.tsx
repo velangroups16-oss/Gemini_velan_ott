@@ -29,14 +29,16 @@ export default function App() {
  useEffect(()=>{
   if(!supabase)return;const client=supabase;let active=true;
   const load=async()=>{
-   const [s,m,u]=await Promise.all([
+   const [s,m,p,u]=await Promise.all([
     client.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published,sort_order").order("sort_order"),
     client.from("ott_home_media").select("placement,media_type,url,is_published"),
+    client.from("ott_pages").select("slug,title,content_json,status"),
     getAdminUser()
    ]);
    if(!active)return;
    if(!s.error){const visible=(s.data||[]) as Slot[];setSlots(defaults.map(d=>visible.find(x=>x.slot_number===d.slot_number)||{...d,is_published:false}));}
    if(!m.error&&m.data?.length)setMedia(defaultMedia.map(d=>(m.data as Media[]).find(x=>x.placement===d.placement)||d));
+   if(!p.error&&p.data)setPages(p.data as Page[]);
    setAdmin(u?{id:u.id,email:u.email,isAdmin:u.isAdmin}:null);
   };
   void load();
