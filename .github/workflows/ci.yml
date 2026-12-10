@@ -26,5 +26,6 @@ jobs:
           fi
       - run: npm audit --json > audit-report.json || true
       - run: node -e "const a=require('./audit-report.json'); console.log(JSON.stringify({summary:a.metadata?.vulnerabilities || {}, advisories:a.vulnerabilities || {}}, null, 2))"
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build
