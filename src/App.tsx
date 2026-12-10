@@ -27,12 +27,12 @@ export default function App() {
   if(!supabase)return;let active=true;
   const load=async()=>{
    const [s,m,u]=await Promise.all([
-    supabase.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published").eq("is_published",true).order("slot_number"),
+    supabase.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published").order("slot_number"),
     supabase.from("ott_home_media").select("placement,media_type,url,is_published"),
     getAdminUser()
    ]);
    if(!active)return;
-   if(!s.error&&s.data?.length===6)setSlots(s.data as Slot[]);
+   if(!s.error){const visible=(s.data||[]) as Slot[];setSlots(defaults.map(d=>visible.find(x=>x.slot_number===d.slot_number)||{...d,is_published:false}));}
    if(!m.error&&m.data?.length)setMedia(defaultMedia.map(d=>(m.data as Media[]).find(x=>x.placement===d.placement)||d));
    setAdmin(u?{id:u.id,email:u.email,isAdmin:u.isAdmin}:null);
   };
