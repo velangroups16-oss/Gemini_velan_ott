@@ -84,6 +84,13 @@ export default function App() {
   setNotice(error?"Media save failed: "+error.message:"Hero மற்றும் Banner விவரங்கள் சேமிக்கப்பட்டன.");
   setBusy(false);
  }
+ async function savePages(){
+  if(!supabase||!admin?.isAdmin)return;setBusy(true);setNotice("");
+  const rows=pages.map(p=>({...p,updated_by:admin.id,updated_at:new Date().toISOString(),published_at:p.status==="published"?new Date().toISOString():null}));
+  const {error}=await supabase.from("ott_pages").upsert(rows,{onConflict:"slug"});
+  setNotice(error?"Page save failed: "+error.message:"ஆறு தனிப்பட்ட பக்கங்களும் சேமிக்கப்பட்டன.");
+  setBusy(false);
+ }
  const hero=media.find(m=>m.placement==="hero"),banner=media.find(m=>m.placement==="banner");
  if(path.startsWith("/chatbot"))return <Chatbot />;
  if(path.startsWith("/apply"))return <DynamicForm />;
@@ -107,6 +114,8 @@ export default function App() {
  if(path.startsWith("/page.html")){
   const slotNumber=Number(new URLSearchParams(window.location.search).get("slot")||"1");
   const selected=slots.find(s=>s.slot_number===slotNumber)||defaults[0];
+  const route=new URLSearchParams(window.location.search).get("route")||("slot-"+slotNumber);
+  const detail=pages.find(p=>p.slug===route&&p.status==="published");
   return <div className="site detail-page"><header className="site-header"><a className="brand" href="/" onClick={e=>{e.preventDefault();go("/")}}>VELAN TV <span>OTT</span></a><button onClick={()=>go("/")}>← முகப்புக்குச் செல்ல</button></header><main><section className="detail-content"><p className="eyebrow">VELAN TV • PROGRAMME</p><h1>{detail?.title||selected.title}</h1><p>{detail?.content_json?.description_ta||"இந்தப் பிரிவுக்கான நிகழ்ச்சிகள் விரைவில் சேர்க்கப்படும்."}</p></section></main></div>;
  }
  return <div className="site">
