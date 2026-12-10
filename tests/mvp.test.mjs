@@ -20,7 +20,7 @@ test("six fixed homepage slots are seeded", () => {
 });
 
 test("hero supports image and video assets; banner is 16:9", () => {
-  assert.match(app, /hero\?\.media_type===\"video\"/);
+  assert.match(app, /hero\.media_type==="video"/);
   assert.match(app, /<video src=\{hero\.url\}/);
   assert.match(app, /<img src=\{hero\.url\}/);
 });
