@@ -30,30 +30,41 @@ No additional homepage sections. Application forms and chatbot belong on separat
 - /apply?form=general — Published dynamic form renderer
 - /chatbot — Tamil FAQ chatbot
 
-## Supabase setup
-The dedicated Supabase project is Gemini Velan OTT (Mumbai region). The project URL and publishable key belong in local/deployment environment variables only.
+## Supabase project
+Dedicated project: Gemini Velan OTT (Mumbai, ap-south-1).
+Project URL: https://vstveorpbgwvugezstvm.supabase.co
+Use the Supabase publishable key only in browser/deployment variables. Never expose a service-role or secret key.
 
-Review and apply migrations in order:
-1. supabase/migrations/20261210090000_initial_schema.sql
-2. supabase/migrations/20261210091000_storage_policies.sql
-3. supabase/migrations/20261210092000_ott_catalogue.sql
+## Database status
+The following migrations have been applied successfully to the new Gemini Velan OTT project:
+1. 20261210090000_initial_schema.sql
+2. 20261210091000_storage_policies.sql
+3. 20261210092000_ott_catalogue.sql
+4. 20261210093000_security_hardening.sql
 
-These migration files are committed but have not been applied to the database. Apply only to the new Gemini Velan OTT project after review.
+Verified public tables include home media, six homepage slots, pages, FAQs, form definitions/submissions, fonts, content versions, categories, programmes, episodes and watch progress. RLS is enabled. The admin-check function pins an empty search_path.
 
-Deploy the public form Edge Function from supabase/functions/submit-form. Its config disables gateway JWT verification because it validates the publishable API key in code. Set the ALLOWED_ORIGINS Edge Function secret to the exact deployed website origin(s), comma-separated. It uses the server-only Supabase secret key through Supabase's Edge Function context; no secret key belongs in the browser.
+## Edge Function and form security
+The public form Edge Function source is at supabase/functions/submit-form. It is not deployed yet. Before deployment, set ALLOWED_ORIGINS to the exact preview/production website origins in Supabase Edge Function secrets. It validates the publishable API key in code and uses server-side Supabase context for insertion. Do not put secret keys in frontend code.
 
 ## Admin security
-Admin access is determined only by the trusted JWT app_metadata.role === ott_admin claim. Never authorize using user_metadata. Set this claim through a trusted server-side/admin process, then refresh the user's session. Database writes are also protected by RLS.
+Admin access is determined only by the trusted JWT app_metadata.role === ott_admin claim. Never authorize using user_metadata. Assign this claim only through a trusted server-side/admin process, then refresh the user's session. Database writes are also protected by RLS.
 
 ## Security and verification
-- The browser uses only the Supabase publishable key.
-- Service/secret keys, Google OAuth secrets and refresh tokens must never be committed or exposed to the browser.
+- Browser configuration uses the Supabase publishable key only.
 - Form payloads are size-limited and server-validated; submissions use an idempotency key.
 - GitHub Actions runs TypeScript checks, a production build and npm audit on pushes.
-- Current CI build and dependency audit passed with zero reported npm advisories.
+- Latest verified CI: typecheck passed, Vite production build passed, npm audit reported zero vulnerabilities.
+- Supabase security advisor returned no current security lint findings after hardening.
+- Performance advisor still reports non-blocking multiple-permissive-policy notices for authenticated SELECT queries; these are optimization warnings, not failed security checks.
 
-## Not yet production-ready
-The advanced drag-and-drop visual page builder, full programme/episode CMS screens, font management UI, Google Sheets OAuth sync, persistent rate limiting/CAPTCHA, and end-to-end browser tests still need implementation. Do not deploy or apply migrations until these are completed and reviewed.
+## Remaining before a public launch
+- Hosting GitHub connection and preview deployment.
+- Deployment environment variables and exact ALLOWED_ORIGINS secret.
+- Admin user bootstrap with trusted app_metadata.role = ott_admin.
+- Deploy and test the submit-form Edge Function.
+- Full programme/episode CMS screens, advanced drag-and-drop visual builder, font management UI, Google Sheets OAuth sync, persistent rate limiting/CAPTCHA and end-to-end browser tests.
+- Real media, programme and FAQ content must be supplied by the site owner.
 
 ## Deployment
-No hosting deployment is configured yet. Preview and test before production deployment.
+Preview must be built and tested before production. No production deployment has been made.
