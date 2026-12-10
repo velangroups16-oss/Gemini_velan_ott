@@ -24,11 +24,11 @@ export default function App() {
  const [notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
  useEffect(()=>{const pop=()=>setPath(window.location.pathname);window.addEventListener("popstate",pop);return()=>window.removeEventListener("popstate",pop)},[]);
  useEffect(()=>{
-  if(!supabase)return;let active=true;
+  if(!supabase)return;const client=supabase;let active=true;
   const load=async()=>{
    const [s,m,u]=await Promise.all([
-    supabase.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published").order("slot_number"),
-    supabase.from("ott_home_media").select("placement,media_type,url,is_published"),
+    client.from("ott_home_slots").select("slot_number,title,image_url,destination_url,is_published").order("slot_number"),
+    client.from("ott_home_media").select("placement,media_type,url,is_published"),
     getAdminUser()
    ]);
    if(!active)return;
@@ -37,7 +37,7 @@ export default function App() {
    setAdmin(u?{id:u.id,email:u.email,isAdmin:u.isAdmin}:null);
   };
   void load();
-  const {data:{subscription}}=supabase.auth.onAuthStateChange(()=>{void getAdminUser().then(u=>active&&setAdmin(u?{id:u.id,email:u.email,isAdmin:u.isAdmin}:null))});
+  const {data:{subscription}}=client.auth.onAuthStateChange(()=>{void getAdminUser().then(u=>active&&setAdmin(u?{id:u.id,email:u.email,isAdmin:u.isAdmin}:null))});
   return()=>{active=false;subscription.unsubscribe()};
  },[]);
  const go=(to:string)=>{window.history.pushState({},"",to);setPath(window.location.pathname);window.scrollTo(0,0)};
